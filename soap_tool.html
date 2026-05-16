@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOAP 訪問看護記録</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #f4f1ec;
+    --surface: #fffdf9;
+    --border: #d9d2c5;
+    --text: #2a2520;
+    --muted: #7a7066;
+    --s-color: #3d6b8a;
+    --o-color: #5a8a4a;
+    --a-color: #8a6a3d;
+    --p-color: #7a3d6b;
+    --accent: #2a2520;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px 16px 40px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text);
+  }
+
+  header p {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .copy-all-btn {
+    display: block;
+    width: 100%;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    padding: 16px;
+    font-size: 16px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    margin-bottom: 24px;
+    transition: opacity 0.15s;
+  }
+
+  .copy-all-btn:active { opacity: 0.7; }
+
+  .soap-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  .block-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .block-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+    width: 28px;
+    text-align: center;
+    line-height: 1;
+  }
+
+  .block-title {
+    flex: 1;
+  }
+
+  .block-title strong {
+    font-size: 14px;
+    font-weight: 700;
+    display: block;
+    line-height: 1.2;
+  }
+
+  .block-title span {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .copy-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-family: 'Noto Sans JP', sans-serif;
+    cursor: pointer;
+    color: var(--muted);
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+
+  .copy-btn.copied {
+    background: #e6f0e6;
+    border-color: #aacfaa;
+    color: #3a6b3a;
+  }
+
+  .block-content {
+    padding: 12px 16px 14px;
+  }
+
+  .template-text {
+    font-size: 14px;
+    line-height: 1.85;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  /* 各ブロックのアクセントカラー */
+  .block-s .block-label { color: var(--s-color); }
+  .block-s .block-header { border-left: 4px solid var(--s-color); }
+
+  .block-o .block-label { color: var(--o-color); }
+  .block-o .block-header { border-left: 4px solid var(--o-color); }
+
+  .block-a .block-label { color: var(--a-color); }
+  .block-a .block-header { border-left: 4px solid var(--a-color); }
+
+  .block-p .block-label { color: var(--p-color); }
+  .block-p .block-header { border-left: 4px solid var(--p-color); }
+
+  .toast {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%) translateY(60px);
+    background: var(--accent);
+    color: #fff;
+    padding: 10px 22px;
+    border-radius: 24px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+    pointer-events: none;
+    z-index: 100;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>SOAP 訪問看護記録</h1>
+  <p>各項目をタップしてコピーできます</p>
+</header>
+
+<button class="copy-all-btn" onclick="copyAll()">📋　SOAP まとめてコピー</button>
+
+<div class="soap-block block-s">
+  <div class="block-header">
+    <span class="block-label">S</span>
+    <div class="block-title">
+      <strong>Subjective（主観的情報）</strong>
+      <span>利用者・家族の言葉・訴え</span>
+    </div>
+    <button class="copy-btn" onclick="copyBlock('s', this)">コピー</button>
+  </div>
+  <div class="block-content">
+    <div class="template-text" id="text-s">S）
+「　　　　　　　　　　　　　　　」との発言あり。
+（家族より「　　　　　　　　　　」とのこと。）</div>
+  </div>
+</div>
+
+<div class="soap-block block-o">
+  <div class="block-header">
+    <span class="block-label">O</span>
+    <div class="block-title">
+      <strong>Objective（客観的情報）</strong>
+      <span>観察・測定・検査の結果</span>
+    </div>
+    <button class="copy-btn" onclick="copyBlock('o', this)">コピー</button>
+  </div>
+  <div class="block-content">
+    <div class="template-text" id="text-o">O）
+【全身状態】
+　意識：清明 / 混濁（　　　　）
+　疼痛：なし / あり（部位：　　　　　NRS：　/10）
+　浮腫：なし / あり（部位：　　　　）
+
+【筋力・ROM】
+　MMT：　　　　　　　　　　
+　ROM制限：なし / あり（部位：　　　　　°）
+
+【移動・歩行】
+　起居動作：自立 / 一部介助 / 全介助
+　歩行形式：　　　　（補助具：　　　　）
+　歩行距離：　　　m　歩行状態：　　　　
+
+【バランス】
+　静的：良好 / 要注意（　　　　）
+　動的：良好 / 要注意（　　　　）
+
+【ADL】
+　　　　　　　：自立 / 一部介助 / 全介助</div>
+  </div>
+</div>
+
+<div class="soap-block block-a">
+  <div class="block-header">
+    <span class="block-label">A</span>
+    <div class="block-title">
+      <strong>Assessment（評価・判断）</strong>
+      <span>状態のアセスメント</span>
+    </div>
+    <button class="copy-btn" onclick="copyBlock('a', this)">コピー</button>
+  </div>
+  <div class="block-content">
+    <div class="template-text" id="text-a">A）
+全身状態は概ね安定しており、リハビリ実施可能な状態。
+　　　　　　　　　の改善が見られ、　　　　　　　　　は継続して課題あり。
+目標（　　　　　　　　　　　　）に向け、引き続き介入が必要と判断。</div>
+  </div>
+</div>
+
+<div class="soap-block block-p">
+  <div class="block-header">
+    <span class="block-label">P</span>
+    <div class="block-title">
+      <strong>Plan（計画）</strong>
+      <span>今後のケアプラン・対応</span>
+    </div>
+    <button class="copy-btn" onclick="copyBlock('p', this)">コピー</button>
+  </div>
+  <div class="block-content">
+    <div class="template-text" id="text-p">P）
+・　　　　　　　　　訓練を継続する。
+・次回訪問時に　　　　　　　　　の変化を確認する。
+・自主訓練（　　　　　　　　　　）を指導・継続する。
+・変化があれば速やかに主治医・ケアマネに報告する。
+・（家族へ：　　　　　　　　　　の説明・指導を行った。）</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  function copyBlock(key, btn) {
+    const text = document.getElementById('text-' + key).textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = '✓ コピー済み';
+      btn.classList.add('copied');
+      showToast('コピーしました');
+      setTimeout(() => {
+        btn.textContent = 'コピー';
+        btn.classList.remove('copied');
+      }, 2000);
+    }).catch(() => {
+      // フォールバック
+      const el = document.createElement('textarea');
+      el.value = text;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+      btn.textContent = '✓ コピー済み';
+      btn.classList.add('copied');
+      showToast('コピーしました');
+      setTimeout(() => {
+        btn.textContent = 'コピー';
+        btn.classList.remove('copied');
+      }, 2000);
+    });
+  }
+
+  function copyAll() {
+    const s = document.getElementById('text-s').textContent;
+    const o = document.getElementById('text-o').textContent;
+    const a = document.getElementById('text-a').textContent;
+    const p = document.getElementById('text-p').textContent;
+    const all = [s, o, a, p].join('\n\n');
+    navigator.clipboard.writeText(all).then(() => {
+      showToast('SOAP すべてコピーしました');
+    }).catch(() => {
+      const el = document.createElement('textarea');
+      el.value = all;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+      showToast('SOAP すべてコピーしました');
+    });
+  }
+</script>
+</body>
+</html>
